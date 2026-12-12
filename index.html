@@ -37,6 +37,7 @@ main{padding:20px 16px 40px}
 button{font:inherit;font-weight:600;min-height:44px;padding:10px 18px;border-radius:10px;border:2px solid var(--scrub);background:var(--scrub);color:#fff;cursor:pointer}
 button.ghost{background:transparent;color:var(--ink);border-color:var(--line)}
 button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+button:disabled{opacity:.6;cursor:wait}
 button:focus-visible{outline:3px solid var(--cross);outline-offset:2px}
 .card{background:var(--soft);border-radius:14px;padding:18px;margin:0 0 16px}
 #pause{background:#f2a33a;border-color:#f2a33a;color:#2a1600;min-width:112px}
@@ -574,25 +575,55 @@ function finish() {
       <p>한 사람의 수십 년을 막 지나왔어요. 창문을 열거나 방 안 공기를 한 번 바꾸고 새 마음으로 다음 삶을 시작해 보세요.</p>
       <p><a href="https://link.coupang.com/a/jql3nmPDNc" target="_blank" rel="noopener sponsored nofollow">기분 전환용 룸스프레이 구경하기 ↗</a></p>
       <p class="ad">광고 · 이 링크는 쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다. 누르지 않아도 다시 태어날 수 있어요.</p></div>`;
-  const cv = drawCard(l, s), file = `3천만분의1-${l.name.replace(/\s+/g, '')}.png`;
+  const cv = drawCard(l, s), file = `3000nrs-${l.license}.png`; // 영문 파일명: 일부 안드로이드는 한글 파일명 공유를 거부
   $('cardImg').src = cv.toDataURL('image/png');
   $('cardImg').alt = cardAlt;
-  $('saveCard').addEventListener('click', () => cv.toBlob(async (b) => {
-    const dl = window.claude && window.claude.use ? await window.claude.use('downloads') : null;
-    if (!dl) { // Claude 밖에서 열었을 때(로컬 파일 등)
-      const a = document.createElement('a'); a.href = $('cardImg').src; a.download = file; a.click(); $('shared').textContent = '저장했어요.'; return;
+  // 공유 창은 '방금 누른 손가락' 안에서만 열린다. 그래서 파일을 미리 만들어 두고, 누르면 바로 share를 부른다.
+  let cardBlob = null, cardFile = null;
+  const btnText = [$('shareCard').textContent, $('saveCard').textContent];
+  $('shareCard').disabled = $('saveCard').disabled = true; $('shareCard').textContent = '카드 준비 중…';
+  cv.toBlob((b) => {
+    cardBlob = b; cardFile = new File([b], file, { type: 'image/png' });
+    $('shareCard').disabled = $('saveCard').disabled = false; [$('shareCard').textContent, $('saveCard').textContent] = btnText;
+  }, 'image/png');
+  const inApp = /KAKAOTALK|Instagram|FBAN|FBAV|NAVER|Line\//i.test(navigator.userAgent);
+  const mobile = /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent);
+  const canFiles = () => cardFile && navigator.canShare && navigator.canShare({ files: [cardFile] });
+  const say = (t) => { $('shared').textContent = t; };
+  const copyText = () => navigator.clipboard && navigator.clipboard.writeText(share).catch(() => {});
+  const holdHint = () => { $('cardImg').scrollIntoView({ block: 'center', behavior: still ? 'auto' : 'smooth' }); };
+  if (inApp) say('카톡·인스타 안에서 연 화면은 공유와 저장이 막혀 있어요. 카드 그림을 길게 눌러 저장하거나, 오른쪽 위 메뉴에서 "다른 브라우저로 열기"를 눌러 주세요.');
+  $('shareCard').addEventListener('click', () => {
+    if (canFiles()) {
+      navigator.share({ files: [cardFile], text: share }).then(() => say('보냈어요!'), (err) => {
+        if (err.name === 'AbortError') return;
+        // 파일 공유가 거절되면 링크와 문구만이라도
+        if (navigator.share) navigator.share({ text: share, url: SITE }).catch(() => {});
+      });
+    } else if (navigator.share && mobile) {
+      navigator.share({ text: share, url: SITE }).then(() => say('보냈어요! 카드 그림은 길게 눌러 저장해서 함께 보내 보세요.'), () => {});
+    } else if (!mobile && cardBlob && window.ClipboardItem && navigator.clipboard && navigator.clipboard.write) {
+      navigator.clipboard.write([new ClipboardItem({ 'image/png': cardBlob })]).then(
+        () => say('카드 이미지를 복사했어요. 카톡 대화창에 붙여 넣고, 결과 문구 복사로 링크도 함께 보내 보세요.'),
+        () => { copyText(); say('결과 문구를 복사했어요. 카드는 카드 저장으로 내려받아 함께 보내 주세요.'); });
+    } else {
+      copyText(); holdHint();
+      say('결과 문구를 복사했어요. 카드 그림을 길게 눌러 저장한 뒤 함께 보내 주세요.');
     }
-    try { await dl.save({ filename: file, data: b }); $('shared').textContent = '저장했어요.'; }
-    catch (err) { $('shared').textContent = err && err.code === 'declined' ? '' : '여기서는 저장할 수 없어요. 카드 그림을 길게 누르거나 오른쪽 클릭해 저장해 주세요.'; }
-  }, 'image/png'));
-  $('shareCard').addEventListener('click', () => cv.toBlob(async (b) => {
-    const f = new File([b], file, { type: 'image/png' });
-    try {
-      if (navigator.canShare && navigator.canShare({ files: [f] })) await navigator.share({ files: [f], text: share });
-      else if (navigator.share && /Mobi/.test(navigator.userAgent)) await navigator.share({ text: share, url: SITE });
-      else { await navigator.clipboard.write([new ClipboardItem({ 'image/png': b })]); $('shared').textContent = '카드 이미지를 복사했어요. 카톡 대화창에 붙여 넣고, 결과 문구 복사로 링크도 함께 보내 보세요.'; }
-    } catch (err) { if (err.name !== 'AbortError') $('shared').textContent = '이 브라우저에서는 바로 공유가 안 돼요. 카드 저장을 눌러 주세요.'; }
-  }));
+  });
+  $('saveCard').addEventListener('click', async () => {
+    if (mobile && canFiles()) { // 휴대폰: 공유 창의 "이미지 저장"이 가장 확실하다
+      navigator.share({ files: [cardFile] }).then(() => say('저장 위치를 골랐다면 저장됐어요.'), () => {});
+      return;
+    }
+    if (inApp || (mobile && !canFiles())) { holdHint(); say('카드 그림을 길게 눌러 "이미지 저장"을 골라 주세요.'); return; }
+    const dl = window.claude && window.claude.use ? await window.claude.use('downloads') : null;
+    if (!dl) { const a = document.createElement('a'); a.href = $('cardImg').src; a.download = file; a.click(); say('저장했어요.'); return; }
+    if (!cardBlob) { say('카드를 준비하는 중이에요. 잠시 뒤 다시 눌러 주세요.'); return; }
+    try { await dl.save({ filename: file, data: cardBlob }); say('저장했어요.'); }
+    catch (err) { say(err && err.code === 'declined' ? '' : '여기서는 저장할 수 없어요. 카드 그림을 길게 누르거나 오른쪽 클릭해 저장해 주세요.'); }
+  });
+  $('cardImg').title = '길게 누르거나 오른쪽 클릭하면 이미지를 저장할 수 있어요';
   show('end');
   $('again').addEventListener('click', () => begin());
   const played = store.get('nrs-played') || [];
