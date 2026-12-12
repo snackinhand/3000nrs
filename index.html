@@ -69,7 +69,6 @@ body.deciding #decBar{display:block}
 .refresh .ad{font-size:12px;color:var(--mute);margin:8px 0 0}
 .invite{border:2px solid #f2a33a}
 .invite pre{white-space:pre-wrap;font:inherit;font-size:14px;background:var(--bg);border-radius:10px;padding:12px;margin:10px 0}
-button.kakao{background:#FEE500;border-color:#FEE500;color:#191919}
 #saveSheet{position:fixed;inset:0;z-index:40;background:rgb(0 0 0 / .85);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:16px;color:#fff;text-align:center}
 #saveSheet img{max-width:100%;max-height:72vh;border-radius:14px}
 .shareCard{display:grid;gap:12px;justify-items:start}
@@ -433,20 +432,6 @@ function prime(l) {
 const SCRUB = { ward: '#3b7dd8', icu: '#0b6e7f', er: '#c0392b', or: '#2e8b57', comm: '#7d5ba6', mgr: '#22313f' };
 let cardAlt = '';
 const SITE = 'https://snackinhand.github.io/3000nrs/';
-// 카카오 개발자 콘솔(developers.kakao.com)의 JavaScript 키. 비어 있으면 카톡 버튼은 링크 복사로 대신한다.
-const KAKAO_KEY = '';
-let kakaoP = null;
-function kakao() {
-  if (!KAKAO_KEY) return Promise.resolve(null);
-  return kakaoP || (kakaoP = new Promise((ok) => {
-    const sc = document.createElement('script');
-    sc.src = 'https://t1.kakaocdn.net/kakao_js_sdk/2.8.1/kakao.min.js';
-    sc.integrity = 'sha384-OL+ylM/iuPLtW5U3XcvLSGhE8JzReKDank5InqlHGWPhb4140/yrBw0bg0y7+C9J'; sc.crossOrigin = 'anonymous';
-    sc.onload = () => { try { if (!window.Kakao.isInitialized()) window.Kakao.init(KAKAO_KEY); ok(window.Kakao); } catch (e) { ok(null); } };
-    sc.onerror = () => ok(null);
-    document.head.appendChild(sc);
-  }));
-}
 // 결과 유형: 친구끼리 비교하기 쉬운 한 줄 이름
 function persona(l, s) {
   if (s.reason === 'health') return '💔 몸이 먼저 멈춘 간호사';
@@ -593,7 +578,7 @@ function finish() {
     <div class="card invite"><h2>📣 친구에게 도전장 보내기</h2>
       <p>너는 어느 나라 간호사로 태어날까? 친구도 태어나 보게 하고 결과를 비교해 보세요.</p>
       <pre id="shareTxt"></pre>
-      <div class="tools"><button class="kakao" id="kakao">💬 카카오톡으로 보내기</button><button class="ghost" id="copy">🔗 링크와 결과 복사</button><button class="ghost hidden" id="more">📤 다른 앱으로</button></div>
+      <div class="tools"><button id="copy">🔗 링크와 결과 복사</button><button class="ghost hidden" id="more">📤 다른 앱으로</button></div>
       <p class="small" id="copied" aria-live="polite"></p></div>
     <div class="card refresh"><h2>🌿 다음 삶 전에, 잠깐 환기</h2>
       <p>한 사람의 수십 년을 막 지나왔어요. 창문을 열거나 방 안 공기를 한 번 바꾸고 새 마음으로 다음 삶을 시작해 보세요.</p>
@@ -603,7 +588,7 @@ function finish() {
   $('cardImg').src = cv.toDataURL('image/png');
   $('cardImg').alt = cardAlt;
   // 휴대폰의 공유·저장 창은 '방금 누른 손가락' 안에서만 열린다. 그래서 파일을 미리 만들어 둔다.
-  let cardBlob = null, cardFile = null, kakaoImg = null;
+  let cardBlob = null, cardFile = null;
   const inApp = /KAKAOTALK|Instagram|FBAN|FBAV|NAVER|Line\//i.test(navigator.userAgent);
   const inKakao = /KAKAOTALK/i.test(navigator.userAgent);
   const mobile = /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent);
@@ -613,7 +598,6 @@ function finish() {
   cv.toBlob((b) => {
     cardBlob = b; cardFile = new File([b], file, { type: 'image/png' });
     $('saveCard').disabled = false; $('saveCard').textContent = '📥 카드 저장';
-    kakao().then((K) => K && K.Share.uploadImage({ file: [cardFile] }).then((r) => { kakaoImg = r.infos.original.url; }, () => {}));
   }, 'image/png');
   const holdSheet = () => { // 카톡 안 브라우저 등: 크게 띄워 길게 눌러 저장
     const d = document.createElement('div'); d.id = 'saveSheet'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-label', '카드 저장');
@@ -642,24 +626,6 @@ function finish() {
     () => say('copied', '복사가 막혀 있어요. 위의 글을 길게 눌러 복사해 주세요.'));
   $('copy').addEventListener('click', copied);
   if (navigator.share && !inApp) { $('more').classList.remove('hidden'); $('more').addEventListener('click', () => navigator.share({ text: share, url: SITE }).catch(() => {})); }
-  $('kakao').addEventListener('click', async () => {
-    const K = await kakao();
-    if (!K) { // 카카오 키가 없을 때: 휴대폰 공유 창 → 복사
-      if (navigator.share && mobile && !inApp) return navigator.share({ text: share, url: SITE }).catch(() => {});
-      return copied();
-    }
-    const home = C[l.home], p = prime(l);
-    K.Share.sendDefault({
-      objectType: 'feed',
-      content: {
-        title: `나는 ${(home.w / TOTAL_W * 100).toFixed(1)}% 확률로 ${home.name} 간호사로 태어났어`,
-        description: `${persona(l, s)} · 한 근무에 환자 ${s.perShift}명 · 병원 ${s.clinical}년 · 전성기 ${l.startAge + p.i}세`,
-        imageUrl: kakaoImg || SITE + 'og.png', imageWidth: kakaoImg ? 1080 : 1200, imageHeight: kakaoImg ? 1350 : 630,
-        link: { mobileWebUrl: SITE, webUrl: SITE },
-      },
-      buttons: [{ title: '나도 태어나 보기', link: { mobileWebUrl: SITE, webUrl: SITE } }],
-    });
-  });
   show('end');
   $('again').addEventListener('click', () => begin());
   const played = store.get('nrs-played') || [];
