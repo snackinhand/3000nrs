@@ -426,6 +426,33 @@ function prime(l) {
 }
 const SCRUB = { ward: '#3b7dd8', icu: '#0b6e7f', er: '#c0392b', or: '#2e8b57', comm: '#7d5ba6', mgr: '#22313f' };
 let cardAlt = '';
+const SITE = 'https://snackinhand.github.io/3000nrs/';
+// 결과 유형: 친구끼리 비교하기 쉬운 한 줄 이름
+function persona(l, s) {
+  if (s.reason === 'health') return '💔 몸이 먼저 멈춘 간호사';
+  if (s.jobs.length && !l.out) return '🔄 돌아온 간호사';
+  if (l.path.length > 1) return '🌏 국경을 넘은 간호사';
+  if (s.jobs.length) return '🚪 새 길을 찾은 간호사';
+  if (s.perShift >= 20) return `🔥 환자 ${s.perShift}명을 버틴 간호사`;
+  if (l.manager) return '👑 병동을 이끈 수간호사';
+  if (s.hospitals >= 3) return `🧳 병원 ${s.hospitals}곳을 거친 간호사`;
+  return '🏥 끝까지 병동을 지킨 간호사';
+}
+function shareText(l, s) {
+  const home = C[l.home], pct = (home.w / TOTAL_W * 100).toFixed(1), kr = C.KR.ratio, p = prime(l);
+  const diff = s.perShift - kr;
+  const cmp = l.home === 'KR' ? '' : diff > 0 ? ` (한국보다 ${diff}명 더)` : diff < 0 ? ` (한국보다 ${-diff}명 적게)` : ' (한국이랑 같아)';
+  return [
+    `나는 ${pct}% 확률로 ${home.name}에서 간호사로 태어났어 🩺`,
+    `[${persona(l, s)}]`,
+    `한 근무에 환자 ${s.perShift}명${cmp}, 병원에서 ${s.clinical}년${s.years > s.clinical ? `, 병원 밖에서 ${s.years - s.clinical}년` : ''}. 전성기는 ${l.startAge + p.i}세였어.`,
+    l.out && s.reason === 'retired' ? `마지막 일은 '${s.out}'였어.` : s.reason === 'health' ? '몸이 먼저 멈춰서 병원을 떠났어.' : '정년까지 버텼어.',
+    '',
+    '너는 어느 나라 간호사로 태어날까? 👇',
+    SITE,
+    '#3천만분의1 #간호사 #간호사인생',
+  ].join('\n');
+}
 function drawCard(l, s) {
   const W = 1080, H = 1350, cv = document.createElement('canvas'); cv.width = W; cv.height = H;
   const g = cv.getContext('2d'), F = (w, px) => `${w} ${px}px "Gothic A1", "Malgun Gothic", "Apple SD Gothic Neo", sans-serif`;
@@ -479,6 +506,10 @@ function drawCard(l, s) {
   g.fillStyle = '#fff'; g.beginPath(); g.roundRect(cx + 95, hy + 205, 110, 56, 10); g.fill();
   g.fillStyle = '#0f1d22'; g.font = F(800, 22); g.textAlign = 'center'; g.fillText(l.name.split(' ')[0].slice(0, 6), cx + 150, hy + 242); g.textAlign = 'left';
   g.restore();
+  // 결과 유형 배지
+  const tag = persona(l, s); g.font = F(800, 30); const tw = g.measureText(tag).width + 48;
+  g.fillStyle = 'rgba(255,255,255,.95)'; g.beginPath(); g.roundRect(px + 30, py + 28, tw, 56, 28); g.fill();
+  g.fillStyle = '#0b2a33'; g.fillText(tag, px + 54, py + 67);
   // 전성기 띠
   g.fillStyle = '#f2a33a'; g.beginPath(); g.roundRect(px + 30, py + ph - 70, 420, 54, 27); g.fill();
   g.fillStyle = '#2a1600'; g.font = F(800, 28); g.fillText(`★ 전성기 · ${p.y}년 · ${age}세`, px + 56, py + ph - 33);
@@ -503,7 +534,8 @@ function drawCard(l, s) {
     g.fillStyle = 'rgba(255,255,255,.6)'; g.font = F(600, 22); g.fillText(`— ${wy}년의 기록`, 108, y + 94);
   }
   g.fillStyle = 'rgba(255,255,255,.55)'; g.font = F(600, 24);
-  g.fillText(`지구의 간호사 약 2,980만 명 중 한 명 · ${C[l.home].name}에서 태어날 확률 ${(C[l.home].w / TOTAL_W * 100).toFixed(1)}%`, 80, H - 54);
+  g.fillText(`${C[l.home].name}에서 태어날 확률 ${(C[l.home].w / TOTAL_W * 100).toFixed(1)}% · 너는 어느 나라 간호사로 태어날까?`, 80, H - 78);
+  g.fillStyle = '#f2a33a'; g.font = F(800, 26); g.fillText('▶ snackinhand.github.io/3000nrs', 80, H - 44);
   cardAlt = `${l.name}, ${c.name} ${role}. 전성기 ${p.y}년 ${age}세. 병원 ${s.clinical}년, ${s.shifts.toLocaleString()}번 근무.`;
   return cv;
 }
@@ -515,7 +547,7 @@ function finish() {
     const moved = i > 0 && h.c !== l.hist[i - 1].c;
     return `<i class="${moved ? 'mv ' : ''}${h.out ? 'out' : ''}" title="${h.y}년 · ${h.out ? esc(N.JOBS[h.out].label) : '병원'} · 마음 ${h.mind}" style="background:hsl(${Math.round(h.mind * 1.85)} 65% 42%)"></i>`;
   }).join('');
-  const share = `3천만분의 1 — ${C[l.home].name}의 간호사 ${l.name}. 병원에서 ${s.clinical}년 동안 ${s.shifts.toLocaleString()}번 근무했고, 한 근무에 평균 ${s.perShift}명을 맡았어요. ${reason(l)}.`;
+  const share = shareText(l, s);
   $('end').innerHTML = `<div class="card">
     <p class="small">${esc(l.name)} · ${esc(s.path.join(' → '))}</p>
     <p class="big">${s.clinical}년의 간호사${s.years > s.clinical ? `, ${s.years - s.clinical}년의 다른 일` : ''}</p>
@@ -526,9 +558,9 @@ function finish() {
       <div><b>${(s.perShift * s.shifts).toLocaleString()}</b><span>돌본 사람(연인원, 대략)</span></div>
       <div><b>${usd(s.money)}</b><span>모은 돈</span></div>
     </div></div>
-    <div class="card shareCard"><h2>전성기 면허 카드</h2><p class="small">이 삶에서 마음과 숙련이 가장 빛났던 해의 모습으로 카드 한 장을 만들었어요.</p>
+    <div class="card shareCard"><h2>전성기 면허 카드</h2><p class="small">이 삶에서 가장 빛났던 해의 모습이에요. 친구에게 보내서 누가 더 험난한 나라에서 태어났는지 비교해 보세요.</p>
       <img id="cardImg" alt="">
-      <div class="tools"><button id="saveCard">카드 저장</button><button class="ghost" id="shareCard">공유하기</button><span class="small" id="shared" aria-live="polite"></span></div></div>
+      <div class="tools"><button id="shareCard">💬 친구에게 결과 보내기</button><button class="ghost" id="saveCard">📥 카드 저장</button><span class="small" id="shared" aria-live="polite"></span></div></div>
     <div class="card"><h2>경력 지도</h2><p class="small">한 칸이 1년이에요. 푸른빛일수록 마음이 버텼고, 붉을수록 힘든 해였어요. 테두리는 나라를 옮긴 해, 동그란 칸은 병원 밖에서 보낸 해예요.</p><div class="map">${cells}</div></div>
     <div class="card"><h2>동기들은 이렇게 살았어요</h2><div class="mates">${S.mates.map((m) => {
       const ms = N.summary(m);
@@ -536,7 +568,7 @@ function finish() {
     }).join('')}</div>
     <p class="small">어느 삶도 다른 삶보다 낫거나 못하지 않아요. 태어난 나라가 근무의 무게를 정했을 뿐이에요.</p></div>
     <div class="card"><p>당신은 같은 시간 지구에서 일한 간호사 약 ${N.TOTAL_NURSES.toLocaleString()}명 중 한 명이었어요. 대부분의 이름은 기록에 남지 않지만, 그 근무들이 없었다면 많은 밤이 더 길었을 거예요.</p>
-    <div class="tools"><button id="again">다시 태어나기</button><button class="ghost" id="fresh">안 가 본 나라에서 다시 태어나기</button><button class="ghost" id="copy">기록 복사</button><span class="small" id="copied" aria-live="polite"></span></div>
+    <div class="tools"><button id="again">다시 태어나기</button><button class="ghost" id="fresh">안 가 본 나라에서 다시 태어나기</button><button class="ghost" id="copy">🔗 결과 문구 복사</button><span class="small" id="copied" aria-live="polite"></span></div>
     <p class="small" id="playedNote"></p></div>
     <div class="card refresh"><h2>🌿 다음 삶 전에, 잠깐 환기</h2>
       <p>한 사람의 수십 년을 막 지나왔어요. 창문을 열거나 방 안 공기를 한 번 바꾸고 새 마음으로 다음 삶을 시작해 보세요.</p>
@@ -557,7 +589,8 @@ function finish() {
     const f = new File([b], file, { type: 'image/png' });
     try {
       if (navigator.canShare && navigator.canShare({ files: [f] })) await navigator.share({ files: [f], text: share });
-      else { await navigator.clipboard.write([new ClipboardItem({ 'image/png': b })]); $('shared').textContent = '카드 이미지를 복사했어요. 붙여 넣어 공유하세요.'; }
+      else if (navigator.share && /Mobi/.test(navigator.userAgent)) await navigator.share({ text: share, url: SITE });
+      else { await navigator.clipboard.write([new ClipboardItem({ 'image/png': b })]); $('shared').textContent = '카드 이미지를 복사했어요. 카톡 대화창에 붙여 넣고, 결과 문구 복사로 링크도 함께 보내 보세요.'; }
     } catch (err) { if (err.name !== 'AbortError') $('shared').textContent = '이 브라우저에서는 바로 공유가 안 돼요. 카드 저장을 눌러 주세요.'; }
   }));
   show('end');
@@ -568,7 +601,7 @@ function finish() {
     ? `지금까지 살아 본 나라: ${played.map((k) => C[k].name).join(', ')} · 아직 ${left.length}개 나라가 남았어요.`
     : '20개 나라를 모두 살아 봤어요! 다음에는 다시 모든 나라에서 뽑아요.';
   $('fresh').addEventListener('click', () => begin(left.length ? played : []));
-  $('copy').addEventListener('click', () => navigator.clipboard.writeText(share + ' 1in3000만').then(() => { $('copied').textContent = '복사했어요.'; }, () => { $('copied').textContent = share; }));
+  $('copy').addEventListener('click', () => navigator.clipboard.writeText(share).then(() => { $('copied').textContent = '복사했어요. 카톡이나 SNS에 붙여 넣어 보세요.'; }, () => { $('copied').textContent = share; }));
   store.set('nrs-save', null);
 }
 
