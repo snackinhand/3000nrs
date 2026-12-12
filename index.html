@@ -67,6 +67,11 @@ body.deciding #decBar{display:block}
 .refresh{background:linear-gradient(135deg,var(--soft),light-dark(#fff6e8,#2a2213));border:1px dashed #f2a33a}
 .refresh a{font-weight:800;color:var(--scrub)}
 .refresh .ad{font-size:12px;color:var(--mute);margin:8px 0 0}
+.invite{border:2px solid #f2a33a}
+.invite pre{white-space:pre-wrap;font:inherit;font-size:14px;background:var(--bg);border-radius:10px;padding:12px;margin:10px 0}
+button.kakao{background:#FEE500;border-color:#FEE500;color:#191919}
+#saveSheet{position:fixed;inset:0;z-index:40;background:rgb(0 0 0 / .85);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:16px;color:#fff;text-align:center}
+#saveSheet img{max-width:100%;max-height:72vh;border-radius:14px}
 .shareCard{display:grid;gap:12px;justify-items:start}
 .shareCard img{width:min(100%,380px);border-radius:16px;box-shadow:0 10px 30px rgb(0 0 0 / .25)}
 .facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-top:12px}
@@ -428,6 +433,20 @@ function prime(l) {
 const SCRUB = { ward: '#3b7dd8', icu: '#0b6e7f', er: '#c0392b', or: '#2e8b57', comm: '#7d5ba6', mgr: '#22313f' };
 let cardAlt = '';
 const SITE = 'https://snackinhand.github.io/3000nrs/';
+// 카카오 개발자 콘솔(developers.kakao.com)의 JavaScript 키. 비어 있으면 카톡 버튼은 링크 복사로 대신한다.
+const KAKAO_KEY = '';
+let kakaoP = null;
+function kakao() {
+  if (!KAKAO_KEY) return Promise.resolve(null);
+  return kakaoP || (kakaoP = new Promise((ok) => {
+    const sc = document.createElement('script');
+    sc.src = 'https://t1.kakaocdn.net/kakao_js_sdk/2.8.1/kakao.min.js';
+    sc.integrity = 'sha384-OL+ylM/iuPLtW5U3XcvLSGhE8JzReKDank5InqlHGWPhb4140/yrBw0bg0y7+C9J'; sc.crossOrigin = 'anonymous';
+    sc.onload = () => { try { if (!window.Kakao.isInitialized()) window.Kakao.init(KAKAO_KEY); ok(window.Kakao); } catch (e) { ok(null); } };
+    sc.onerror = () => ok(null);
+    document.head.appendChild(sc);
+  }));
+}
 // 결과 유형: 친구끼리 비교하기 쉬운 한 줄 이름
 function persona(l, s) {
   if (s.reason === 'health') return '💔 몸이 먼저 멈춘 간호사';
@@ -559,9 +578,9 @@ function finish() {
       <div><b>${(s.perShift * s.shifts).toLocaleString()}</b><span>돌본 사람(연인원, 대략)</span></div>
       <div><b>${usd(s.money)}</b><span>모은 돈</span></div>
     </div></div>
-    <div class="card shareCard"><h2>전성기 면허 카드</h2><p class="small">이 삶에서 가장 빛났던 해의 모습이에요. 친구에게 보내서 누가 더 험난한 나라에서 태어났는지 비교해 보세요.</p>
+    <div class="card shareCard"><h2>전성기 면허 카드</h2><p class="small">이 삶에서 가장 빛났던 해의 모습이에요. 저장해서 프로필이나 스토리에 올려 보세요.</p>
       <img id="cardImg" alt="">
-      <div class="tools"><button id="shareCard">💬 친구에게 결과 보내기</button><button class="ghost" id="saveCard">📥 카드 저장</button><span class="small" id="shared" aria-live="polite"></span></div></div>
+      <div class="tools"><button id="saveCard">📥 카드 저장</button><span class="small" id="shared" aria-live="polite"></span></div></div>
     <div class="card"><h2>경력 지도</h2><p class="small">한 칸이 1년이에요. 푸른빛일수록 마음이 버텼고, 붉을수록 힘든 해였어요. 테두리는 나라를 옮긴 해, 동그란 칸은 병원 밖에서 보낸 해예요.</p><div class="map">${cells}</div></div>
     <div class="card"><h2>동기들은 이렇게 살았어요</h2><div class="mates">${S.mates.map((m) => {
       const ms = N.summary(m);
@@ -569,8 +588,13 @@ function finish() {
     }).join('')}</div>
     <p class="small">어느 삶도 다른 삶보다 낫거나 못하지 않아요. 태어난 나라가 근무의 무게를 정했을 뿐이에요.</p></div>
     <div class="card"><p>당신은 같은 시간 지구에서 일한 간호사 약 ${N.TOTAL_NURSES.toLocaleString()}명 중 한 명이었어요. 대부분의 이름은 기록에 남지 않지만, 그 근무들이 없었다면 많은 밤이 더 길었을 거예요.</p>
-    <div class="tools"><button id="again">다시 태어나기</button><button class="ghost" id="fresh">안 가 본 나라에서 다시 태어나기</button><button class="ghost" id="copy">🔗 결과 문구 복사</button><span class="small" id="copied" aria-live="polite"></span></div>
+    <div class="tools"><button id="again">다시 태어나기</button><button class="ghost" id="fresh">안 가 본 나라에서 다시 태어나기</button></div>
     <p class="small" id="playedNote"></p></div>
+    <div class="card invite"><h2>📣 친구에게 도전장 보내기</h2>
+      <p>너는 어느 나라 간호사로 태어날까? 친구도 태어나 보게 하고 결과를 비교해 보세요.</p>
+      <pre id="shareTxt"></pre>
+      <div class="tools"><button class="kakao" id="kakao">💬 카카오톡으로 보내기</button><button class="ghost" id="copy">🔗 링크와 결과 복사</button><button class="ghost hidden" id="more">📤 다른 앱으로</button></div>
+      <p class="small" id="copied" aria-live="polite"></p></div>
     <div class="card refresh"><h2>🌿 다음 삶 전에, 잠깐 환기</h2>
       <p>한 사람의 수십 년을 막 지나왔어요. 창문을 열거나 방 안 공기를 한 번 바꾸고 새 마음으로 다음 삶을 시작해 보세요.</p>
       <p><a href="https://link.coupang.com/a/jql3nmPDNc" target="_blank" rel="noopener sponsored nofollow">기분 전환용 룸스프레이 구경하기 ↗</a></p>
@@ -578,52 +602,64 @@ function finish() {
   const cv = drawCard(l, s), file = `3000nrs-${l.license}.png`; // 영문 파일명: 일부 안드로이드는 한글 파일명 공유를 거부
   $('cardImg').src = cv.toDataURL('image/png');
   $('cardImg').alt = cardAlt;
-  // 공유 창은 '방금 누른 손가락' 안에서만 열린다. 그래서 파일을 미리 만들어 두고, 누르면 바로 share를 부른다.
-  let cardBlob = null, cardFile = null;
-  const btnText = [$('shareCard').textContent, $('saveCard').textContent];
-  $('shareCard').disabled = $('saveCard').disabled = true; $('shareCard').textContent = '카드 준비 중…';
-  cv.toBlob((b) => {
-    cardBlob = b; cardFile = new File([b], file, { type: 'image/png' });
-    $('shareCard').disabled = $('saveCard').disabled = false; [$('shareCard').textContent, $('saveCard').textContent] = btnText;
-  }, 'image/png');
+  // 휴대폰의 공유·저장 창은 '방금 누른 손가락' 안에서만 열린다. 그래서 파일을 미리 만들어 둔다.
+  let cardBlob = null, cardFile = null, kakaoImg = null;
   const inApp = /KAKAOTALK|Instagram|FBAN|FBAV|NAVER|Line\//i.test(navigator.userAgent);
+  const inKakao = /KAKAOTALK/i.test(navigator.userAgent);
   const mobile = /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent);
   const canFiles = () => cardFile && navigator.canShare && navigator.canShare({ files: [cardFile] });
-  const say = (t) => { $('shared').textContent = t; };
-  const copyText = () => navigator.clipboard && navigator.clipboard.writeText(share).catch(() => {});
-  const holdHint = () => { $('cardImg').scrollIntoView({ block: 'center', behavior: still ? 'auto' : 'smooth' }); };
-  if (inApp) say('카톡·인스타 안에서 연 화면은 공유와 저장이 막혀 있어요. 카드 그림을 길게 눌러 저장하거나, 오른쪽 위 메뉴에서 "다른 브라우저로 열기"를 눌러 주세요.');
-  $('shareCard').addEventListener('click', () => {
-    if (canFiles()) {
-      navigator.share({ files: [cardFile], text: share }).then(() => say('보냈어요!'), (err) => {
-        if (err.name === 'AbortError') return;
-        // 파일 공유가 거절되면 링크와 문구만이라도
-        if (navigator.share) navigator.share({ text: share, url: SITE }).catch(() => {});
-      });
-    } else if (navigator.share && mobile) {
-      navigator.share({ text: share, url: SITE }).then(() => say('보냈어요! 카드 그림은 길게 눌러 저장해서 함께 보내 보세요.'), () => {});
-    } else if (!mobile && cardBlob && window.ClipboardItem && navigator.clipboard && navigator.clipboard.write) {
-      navigator.clipboard.write([new ClipboardItem({ 'image/png': cardBlob })]).then(
-        () => say('카드 이미지를 복사했어요. 카톡 대화창에 붙여 넣고, 결과 문구 복사로 링크도 함께 보내 보세요.'),
-        () => { copyText(); say('결과 문구를 복사했어요. 카드는 카드 저장으로 내려받아 함께 보내 주세요.'); });
-    } else {
-      copyText(); holdHint();
-      say('결과 문구를 복사했어요. 카드 그림을 길게 눌러 저장한 뒤 함께 보내 주세요.');
-    }
-  });
+  const say = (id, t) => { $(id).textContent = t; };
+  $('saveCard').disabled = true; $('saveCard').textContent = '카드 준비 중…';
+  cv.toBlob((b) => {
+    cardBlob = b; cardFile = new File([b], file, { type: 'image/png' });
+    $('saveCard').disabled = false; $('saveCard').textContent = '📥 카드 저장';
+    kakao().then((K) => K && K.Share.uploadImage({ file: [cardFile] }).then((r) => { kakaoImg = r.infos.original.url; }, () => {}));
+  }, 'image/png');
+  const holdSheet = () => { // 카톡 안 브라우저 등: 크게 띄워 길게 눌러 저장
+    const d = document.createElement('div'); d.id = 'saveSheet'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-label', '카드 저장');
+    d.innerHTML = `<img src="${$('cardImg').src}" alt="${esc(cardAlt)}"><p>이미지를 <b>길게 눌러</b> '이미지 저장'을 골라 주세요.</p><button>닫기</button>`;
+    d.querySelector('button').addEventListener('click', () => d.remove());
+    document.body.appendChild(d); d.querySelector('button').focus();
+  };
   $('saveCard').addEventListener('click', async () => {
-    if (mobile && canFiles()) { // 휴대폰: 공유 창의 "이미지 저장"이 가장 확실하다
-      navigator.share({ files: [cardFile] }).then(() => say('저장 위치를 골랐다면 저장됐어요.'), () => {});
-      return;
-    }
-    if (inApp || (mobile && !canFiles())) { holdHint(); say('카드 그림을 길게 눌러 "이미지 저장"을 골라 주세요.'); return; }
+    if (mobile && !inApp && canFiles()) { navigator.share({ files: [cardFile] }).then(() => say('shared', "'이미지 저장'을 골랐다면 사진첩에 들어갔어요."), (e) => { if (e.name !== 'AbortError') holdSheet(); }); return; }
+    if (mobile || inApp) return holdSheet();
     const dl = window.claude && window.claude.use ? await window.claude.use('downloads') : null;
-    if (!dl) { const a = document.createElement('a'); a.href = $('cardImg').src; a.download = file; a.click(); say('저장했어요.'); return; }
-    if (!cardBlob) { say('카드를 준비하는 중이에요. 잠시 뒤 다시 눌러 주세요.'); return; }
-    try { await dl.save({ filename: file, data: cardBlob }); say('저장했어요.'); }
-    catch (err) { say(err && err.code === 'declined' ? '' : '여기서는 저장할 수 없어요. 카드 그림을 길게 누르거나 오른쪽 클릭해 저장해 주세요.'); }
+    if (!dl) { const a = document.createElement('a'); a.href = $('cardImg').src; a.download = file; a.click(); say('shared', '저장했어요.'); return; }
+    try { await dl.save({ filename: file, data: cardBlob }); say('shared', '저장했어요.'); }
+    catch (err) { say('shared', err && err.code === 'declined' ? '' : '여기서는 저장할 수 없어요. 카드 그림을 오른쪽 클릭해 저장해 주세요.'); }
   });
   $('cardImg').title = '길게 누르거나 오른쪽 클릭하면 이미지를 저장할 수 있어요';
+
+  // ---- 하단: 친구에게 도전장 보내기 ----
+  $('shareTxt').textContent = share;
+  const copy = (t) => (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).catch(() => {
+    const ta = document.createElement('textarea'); ta.value = t; ta.setAttribute('readonly', ''); ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta); ta.select(); const ok = document.execCommand('copy'); ta.remove(); if (!ok) throw new Error('copy');
+  });
+  const copied = () => copy(share).then(
+    () => say('copied', inKakao ? '복사했어요. 대화방에 붙여 넣으면 미리보기 카드와 함께 보내져요. 오른쪽 위 공유 버튼으로 이 페이지를 바로 보낼 수도 있어요.' : '복사했어요. 카톡 대화방이나 SNS에 붙여 넣어 보세요.'),
+    () => say('copied', '복사가 막혀 있어요. 위의 글을 길게 눌러 복사해 주세요.'));
+  $('copy').addEventListener('click', copied);
+  if (navigator.share && !inApp) { $('more').classList.remove('hidden'); $('more').addEventListener('click', () => navigator.share({ text: share, url: SITE }).catch(() => {})); }
+  $('kakao').addEventListener('click', async () => {
+    const K = await kakao();
+    if (!K) { // 카카오 키가 없을 때: 휴대폰 공유 창 → 복사
+      if (navigator.share && mobile && !inApp) return navigator.share({ text: share, url: SITE }).catch(() => {});
+      return copied();
+    }
+    const home = C[l.home], p = prime(l);
+    K.Share.sendDefault({
+      objectType: 'feed',
+      content: {
+        title: `나는 ${(home.w / TOTAL_W * 100).toFixed(1)}% 확률로 ${home.name} 간호사로 태어났어`,
+        description: `${persona(l, s)} · 한 근무에 환자 ${s.perShift}명 · 병원 ${s.clinical}년 · 전성기 ${l.startAge + p.i}세`,
+        imageUrl: kakaoImg || SITE + 'og.png', imageWidth: kakaoImg ? 1080 : 1200, imageHeight: kakaoImg ? 1350 : 630,
+        link: { mobileWebUrl: SITE, webUrl: SITE },
+      },
+      buttons: [{ title: '나도 태어나 보기', link: { mobileWebUrl: SITE, webUrl: SITE } }],
+    });
+  });
   show('end');
   $('again').addEventListener('click', () => begin());
   const played = store.get('nrs-played') || [];
@@ -632,7 +668,6 @@ function finish() {
     ? `지금까지 살아 본 나라: ${played.map((k) => C[k].name).join(', ')} · 아직 ${left.length}개 나라가 남았어요.`
     : '20개 나라를 모두 살아 봤어요! 다음에는 다시 모든 나라에서 뽑아요.';
   $('fresh').addEventListener('click', () => begin(left.length ? played : []));
-  $('copy').addEventListener('click', () => navigator.clipboard.writeText(share).then(() => { $('copied').textContent = '복사했어요. 카톡이나 SNS에 붙여 넣어 보세요.'; }, () => { $('copied').textContent = share; }));
   store.set('nrs-save', null);
 }
 
