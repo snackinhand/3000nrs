@@ -572,9 +572,6 @@ function finish() {
       return `<div><b>${esc(m.name)}</b><span>${esc(ms.path.join(' → '))} · 병원 ${ms.clinical}년${ms.years > ms.clinical ? ' · 병원 밖 ' + (ms.years - ms.clinical) + '년' : ''}, 한 근무에 ${ms.perShift}명 · ${esc(reason(m))}</span></div>`;
     }).join('')}</div>
     <p class="small">어느 삶도 다른 삶보다 낫거나 못하지 않아요. 태어난 나라가 근무의 무게를 정했을 뿐이에요.</p></div>
-    <div class="card"><p>당신은 같은 시간 지구에서 일한 간호사 약 ${N.TOTAL_NURSES.toLocaleString()}명 중 한 명이었어요. 대부분의 이름은 기록에 남지 않지만, 그 근무들이 없었다면 많은 밤이 더 길었을 거예요.</p>
-    <div class="tools"><button id="again">다시 태어나기</button><button class="ghost" id="fresh">안 가 본 나라에서 다시 태어나기</button></div>
-    <p class="small" id="playedNote"></p></div>
     <div class="card invite"><h2>📣 친구에게 도전장 보내기</h2>
       <p>너는 어느 나라 간호사로 태어날까? 친구도 태어나 보게 하고 결과를 비교해 보세요.</p>
       <pre id="shareTxt"></pre>
@@ -583,7 +580,10 @@ function finish() {
     <div class="card refresh"><h2>🌿 다음 삶 전에, 잠깐 환기</h2>
       <p>한 사람의 수십 년을 막 지나왔어요. 창문을 열거나 방 안 공기를 한 번 바꾸고 새 마음으로 다음 삶을 시작해 보세요.</p>
       <p><a href="https://link.coupang.com/a/jql3nmPDNc" target="_blank" rel="noopener sponsored nofollow">기분 전환용 룸스프레이 구경하기 ↗</a></p>
-      <p class="ad">광고 · 이 링크는 쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다. 누르지 않아도 다시 태어날 수 있어요.</p></div>`;
+      <p class="ad">광고 · 이 링크는 쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다. 누르지 않아도 다시 태어날 수 있어요.</p></div>
+    <div class="card"><p>당신은 같은 시간 지구에서 일한 간호사 약 ${N.TOTAL_NURSES.toLocaleString()}명 중 한 명이었어요. 대부분의 이름은 기록에 남지 않지만, 그 근무들이 없었다면 많은 밤이 더 길었을 거예요.</p>
+    <div class="tools"><button id="again">다시 태어나기</button><button class="ghost" id="fresh">안 가 본 나라에서 다시 태어나기</button></div>
+    <p class="small" id="playedNote"></p></div>`;
   const cv = drawCard(l, s), file = `3000nrs-${l.license}.png`; // 영문 파일명: 일부 안드로이드는 한글 파일명 공유를 거부
   $('cardImg').src = cv.toDataURL('image/png');
   $('cardImg').alt = cardAlt;
