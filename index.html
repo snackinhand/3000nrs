@@ -1,0 +1,626 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>3천만분의 1</title>
+<meta name="claude:search" content="간호사 인생 시뮬레이션 게임. 세계 약 3천만 명의 간호사 가운데 한 명으로 무작위 나라에서 면허를 받아, 실제 통계를 바탕으로 첫 발령부터 퇴직까지 한 해씩 살아 봅니다. 부서, 해외 취업, 육아, 번아웃, 파업 같은 결정을 근거와 함께 내리고, 다른 나라 동기들의 삶과 경력 지도를 봅니다.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Gothic+A1:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#071a20);--ink:light-dark(#0f1d22,#e8f1f2);--scrub:#0b6e7f;--soft:light-dark(#e3f3f5,#0d2c34);--cross:#e5483f;--mute:light-dark(#566a70,#9bb3b8);--line:light-dark(#cfe3e6,#1b3d46)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Gothic A1",system-ui,sans-serif;overflow-x:clip}
+header{background:var(--scrub);color:#fff;padding:24px 16px 0}
+.wrap{max-width:1100px;margin:0 auto}
+h1{font-size:clamp(36px,7vw,52px);line-height:1.05;margin:0;font-weight:800}
+h2{font-size:20px;margin:0 0 8px}
+header p{margin:8px 0 0;opacity:.9}
+svg.ecg{display:block;width:100%;height:100px;margin-top:8px}
+svg.ecg path{fill:none;stroke:#fff;stroke-width:2.5;stroke-linejoin:round}
+.dot{fill:var(--cross)}
+main{padding:20px 16px 40px}
+button{font:inherit;font-weight:600;min-height:44px;padding:10px 18px;border-radius:10px;border:2px solid var(--scrub);background:var(--scrub);color:#fff;cursor:pointer}
+button.ghost{background:transparent;color:var(--ink);border-color:var(--line)}
+button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+button:focus-visible{outline:3px solid var(--cross);outline-offset:2px}
+.card{background:var(--soft);border-radius:14px;padding:18px;margin:0 0 16px}
+#pause{background:#f2a33a;border-color:#f2a33a;color:#2a1600;min-width:112px}
+#pause:hover{background:#e08f1f;border-color:#e08f1f}
+#pause.paused{background:#1f9d55;border-color:#1f9d55;color:#fff;animation:ring 1.6s ease-in-out infinite}
+#pause.paused:hover{background:#17844a}
+@media (prefers-reduced-motion:reduce){#pause.paused{animation:none}}
+#veil{position:fixed;inset:0;background:rgb(4 16 20 / .55);z-index:20;display:none}
+body.deciding #veil{display:block}
+body.deciding #dec{position:relative;z-index:21;background:var(--bg);border:3px solid #f2a33a;box-shadow:0 0 0 6px rgb(242 163 58 / .35),0 18px 40px rgb(0 0 0 / .35);animation:pop .35s ease-out,ring 1.6s ease-in-out .35s infinite}
+#dec .tag{display:inline-flex;gap:8px;align-items:center;background:#f2a33a;color:#2a1600;font-weight:800;font-size:14px;padding:4px 12px;border-radius:999px;margin-bottom:8px}
+#dec .tag::before{content:"";width:9px;height:9px;border-radius:50%;background:#2a1600;animation:blink 1s steps(2) infinite}
+#dec .opts button{font-size:16px;padding:12px 16px}
+#dec .opts button:hover,#dec .opts button:focus-visible{border-color:#f2a33a;background:var(--soft)}
+#dec .opts kbd{display:inline-block;min-width:22px;text-align:center;border:1px solid var(--line);border-radius:6px;margin-right:8px;font:inherit;font-size:13px;color:var(--mute)}
+#dec .hint{margin:10px 0 0;font-size:13px;color:var(--mute)}
+#peek{display:none;position:fixed;left:50%;bottom:20px;transform:translateX(-50%);z-index:22;background:#f2a33a;color:#2a1600;border-color:#f2a33a;box-shadow:0 8px 24px rgb(0 0 0 / .3);animation:ring 1.6s ease-in-out infinite}
+body.peeking #peek{display:block}
+#dec .peekBtn{background:transparent;color:var(--mute);border:none;padding:6px 0;min-height:0;text-decoration:underline;font-weight:600}
+#decBar{display:none;position:sticky;top:0;z-index:22;background:#f2a33a;color:#2a1600;font-weight:800;text-align:center;padding:8px 12px}
+body.deciding #decBar{display:block}
+@keyframes pop{from{transform:scale(.96);opacity:.4}to{transform:none;opacity:1}}
+@keyframes ring{50%{box-shadow:0 0 0 12px rgb(242 163 58 / .12),0 18px 40px rgb(0 0 0 / .35)}}
+@keyframes blink{50%{opacity:0}}
+@media (prefers-reduced-motion:reduce){body.deciding #dec,#dec .tag::before{animation:none}}
+.big{font-size:28px;font-weight:800;line-height:1.2;margin:0 0 6px}
+.refresh{background:linear-gradient(135deg,var(--soft),light-dark(#fff6e8,#2a2213));border:1px dashed #f2a33a}
+.refresh a{font-weight:800;color:var(--scrub)}
+.refresh .ad{font-size:12px;color:var(--mute);margin:8px 0 0}
+.shareCard{display:grid;gap:12px;justify-items:start}
+.shareCard img{width:min(100%,380px);border-radius:16px;box-shadow:0 10px 30px rgb(0 0 0 / .25)}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-top:12px}
+.facts div{background:var(--bg);border-radius:10px;padding:10px}
+.facts b{display:block;font-size:22px}
+.facts span,.small{font-size:13px;color:var(--mute)}
+#spin{text-align:center;padding:60px 0}
+#spin .big{font-size:clamp(44px,10vw,80px)}
+.grid{display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
+@media(min-width:860px){.grid{grid-template-columns:300px minmax(0,1fr)}.grid>.side2{grid-column:1/-1;display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px;align-items:start}}
+@media(min-width:1240px){main.wrap{max-width:1440px}.grid{grid-template-columns:290px minmax(0,1fr) 330px}.grid>.side2{grid-column:auto;display:block}}
+.side2 .card{margin-bottom:16px}
+.scene{padding:0;overflow:hidden}
+.scene svg{display:block;width:100%;height:auto}
+.scene p{margin:0;padding:10px 16px 14px;font-size:15px}
+.focus{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.focus button{padding:6px 14px;background:var(--bg);color:var(--ink);border-color:var(--line)}
+.focus button[aria-pressed=true]{background:var(--scrub);color:#fff;border-color:var(--scrub)}
+.kv{display:grid;grid-template-columns:1fr auto;gap:4px 12px;font-size:14px;margin:0}
+.kv dt{color:var(--mute)}.kv dd{margin:0;font-weight:600;text-align:end}
+.curve svg{display:block;width:100%;height:auto}
+.curve .lg{display:flex;gap:14px;font-size:13px;color:var(--mute)}
+.curve .lg b{display:inline-block;width:14px;height:3px;vertical-align:middle;margin-right:4px}
+.map i.out{border-radius:50%}
+.map i.now{outline:2px solid var(--ink);outline-offset:1px}
+.map i.todo{background:var(--bg);border:1px dashed var(--line)}
+.lic{background:var(--bg);border:2px solid var(--scrub);border-radius:14px;overflow:hidden;margin-bottom:16px}
+.lic h3{margin:0;background:var(--scrub);color:#fff;font-size:14px;padding:8px 14px;display:flex;justify-content:space-between}
+.lic dl{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin:0;padding:12px 14px;font-size:14px}
+.lic dt{color:var(--mute)}.lic dd{margin:0;font-weight:600}
+.lic .nm{font-size:24px;font-weight:800;padding:12px 14px 0}
+.bar{font-size:14px;margin-bottom:8px}
+.bar i{display:block;height:10px;border-radius:5px;background:var(--bg);overflow:hidden;margin-top:2px}
+.bar i b{display:block;height:100%;background:var(--scrub);transition:width .4s}
+.bar.low i b{background:var(--cross)}
+.tools{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px;align-items:center}
+.tools .big{flex:1 1 220px;font-size:22px;margin:0}
+.tools button{padding:6px 12px}
+.ev{background:var(--bg);border-left:4px solid var(--scrub);padding:8px 12px;font-size:14px;margin:8px 0 12px}
+.opts{display:grid;gap:8px}
+.opts button{text-align:start;background:var(--bg);color:var(--ink);border-color:var(--line)}
+.opts button:hover{border-color:var(--scrub)}
+#log{list-style:none;margin:0;padding:0;max-height:55vh;overflow:auto}
+#log li{padding:8px 0;border-bottom:1px solid var(--line)}
+#log li em{font-style:normal;font-weight:800;color:var(--scrub);margin-right:8px}
+#log li.fact{color:var(--mute);font-size:14px}
+.mates div{display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px solid var(--line);font-size:14px}
+.mates span{color:var(--mute);text-align:end}
+table{border-collapse:collapse;width:100%;font-size:14px}
+td,th{padding:6px 4px;border-bottom:1px solid var(--line);text-align:end}
+td:first-child,th:first-child{text-align:start}
+.map{display:flex;flex-wrap:wrap;gap:3px;margin:8px 0}
+.map i{width:16px;height:16px;border-radius:3px}
+.map i.mv{outline:2px solid var(--cross);outline-offset:1px}
+.hidden{display:none}
+details{margin-top:24px}
+@media (prefers-reduced-motion:reduce){.bar i b{transition:none}}
+</style>
+</head>
+<body>
+<div id="decBar" role="status">⏸ 시간이 멈췄어요 — 아래에서 하나를 고르면 삶이 이어져요</div>
+<div id="veil" aria-hidden="true"></div>
+<button id="peek">⏸ 결정을 기다리는 중 · 돌아가서 고르기</button>
+<header><div class="wrap">
+  <h1>3천만분의 1</h1>
+  <p>지구의 간호사 약 2,980만 명 가운데 한 명으로 면허를 받아, 첫 근무부터 마지막 근무까지 살아 봅니다.</p>
+  <svg class="ecg" id="ecg" aria-hidden="true"><path id="ecgp"/><circle id="ecgd" class="dot" r="5"/></svg>
+</div></header>
+<main class="wrap">
+  <section id="start" class="card">
+    <p>어느 나라의 간호사가 될지는 고를 수 없어요. 나라는 그 나라에서 일하는 간호인력 수에 비례해 정해지고, 월급, 한 근무에 맡는 환자 수, 해외로 가는 길, 그 나라에서 실제로 있었던 일은 공개 통계를 바탕으로 했어요.</p>
+    <p class="small">1년은 몇 초예요. 중요한 순간에는 멈추고, 근거 한 줄과 함께 당신이 정해요. 진행은 이 브라우저에 저장돼요.</p>
+    <div class="tools"><button id="go">간호사로 태어나기</button><button id="resume" class="ghost hidden">이어서 살기</button></div>
+  </section>
+  <section id="spin" class="hidden"><p class="small">면허를 받을 나라를 정하는 중</p><p class="big" id="spinName"></p><p class="small" id="spinP"></p></section>
+  <section id="birth" class="hidden"></section>
+  <section id="play" class="hidden grid">
+    <aside>
+      <div class="lic" id="lic"></div>
+      <div class="card" id="bars"></div>
+    </aside>
+    <div>
+      <div class="tools">
+        <p class="big" id="now"></p>
+        <button id="pause">⏸ 멈춤</button>
+        <span id="speeds"><button class="ghost" data-s="2600">1×</button> <button class="ghost" data-s="1200">2×</button> <button class="ghost" data-s="350">4×</button></span>
+        <button class="ghost" id="skip">다음 결정까지</button>
+        <button class="ghost" id="auto" aria-pressed="false">자동 결정</button>
+      </div>
+      <div class="card scene"><svg id="ward" viewBox="0 0 640 230" role="img" aria-labelledby="wardCap"></svg><p id="wardCap"></p></div>
+      <div class="card hidden" id="dec"></div>
+      <div class="card"><h2>올해 마음을 둔 곳</h2><div class="focus" id="focus"></div><p class="small" id="focusHint"></p></div>
+      <div class="card"><h2>경력 기록</h2><ul id="log" aria-live="polite"></ul></div>
+    </div>
+    <aside class="side2">
+      <div class="card" id="nation"></div>
+      <div class="card"><h2>다른 나라의 동기들</h2><p class="small">당신과 같은 해차에 그들은</p><div class="mates" id="mates"></div></div>
+      <div class="card"><h2>경력 지도</h2><p class="small">한 칸이 1년이에요. 동그란 칸은 병원 밖에서 보낸 해, 점선 칸은 정년까지 남은 해예요.</p><div class="map" id="liveMap"></div></div>
+      <div class="card curve"><h2>아직 병원에서 간호하는 사람</h2><p class="small">같은 나라에서 시작한 간호사 200명을 이 시뮬레이션으로 돌렸을 때, 경력 몇 년차에 병원에서 간호를 하고 있었는지예요. 병원 밖으로 갔다가 돌아오는 사람도 있어 곡선이 다시 오르기도 해요.</p><svg id="curve" viewBox="0 0 320 150" role="img" aria-label="경력 연차별로 간호를 이어 가는 비율"></svg><div class="lg"><span><b style="background:var(--scrub)"></b><span id="curveName"></span></span><span><b style="background:var(--mute)"></b>20개 나라 전체</span></div></div>
+    </aside>
+  </section>
+  <section id="end" class="hidden"></section>
+  <details><summary>숫자의 출처와 한계</summary>
+    <ul id="src"></ul>
+    <p class="small">20개 나라로 단순화했어요. 2026년 12월에 출처와 대조했어요. 인구당 간호·조산 인력과 나라별 인력 수는 세계은행 자료(한국·일본·중국·사우디는 국가 통계), 월급은 각국 급여표·통계·급여 조사 사이트의 흔한 값이에요. 중국 월급과 일부 나라(러시아·인도네시아·멕시코·이집트·에티오피아·파키스탄·방글라데시·케냐·브라질·프랑스·필리핀·나이지리아)의 한 근무 환자 수는 믿을 만한 전국 자료를 찾지 못해 대략값으로 남겼어요. 월급은 미화로 바꾼 세전 금액이라 나라마다 물가 차이를 담지 못해요. 2026년 이후의 해는 지금 추세가 이어진다고 보고 살아요. 선택은 확률을 옮길 뿐 결과를 보장하지 않아요.</p>
+    <p class="small">마음이 힘들 때: 한국 자살예방상담전화 109 · 다른 나라는 findahelpline.com</p>
+  </details>
+</main>
+<script src="engine.js"></script>
+<script>
+{
+const $ = (id) => document.getElementById(id);
+const N = window.Nurse, C = N.COUNTRIES;
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const usd = (v) => (v < 0 ? '-$' : '$') + Math.abs(Math.round(v)).toLocaleString('en-US');
+const TOTAL_W = Object.values(C).reduce((a, c) => a + c.w, 0);
+const reason = (l) => l.endReason === 'retired' && l.out ? '병원 밖(' + N.JOBS[l.out].label + ')에서 일을 마쳤어요' : REASON[l.endReason];
+const REASON = { retired: '정년까지 일했어요', left: '간호를 떠났어요', quit: '간호를 그만뒀어요', health: '몸 때문에 병원을 떠났어요' };
+const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+let S = null, timer, wait = 1200, paused = false, skipping = false, auto = false;
+const store = {
+  get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} },
+};
+
+// S = { life, log:[[yr,text]], pending, mates:[life...] }
+const save = () => store.set('nrs-save', S);
+
+$('src').innerHTML = N.SOURCES.map((s) => `<li class="small">${esc(s)}</li>`).join('');
+
+let beats = 0;
+function drawEcg() {
+  const svg = $('ecg'), w = svg.clientWidth, m = 50, n = 6, step = w / n, alive = S && !S.life.over;
+  let d = `M0 ${m}`;
+  for (let i = 0; i < n; i++) {
+    const x = i * step;
+    d += !alive ? ` L${x + step} ${m}` : ` L${x + step * .35} ${m} L${x + step * .42} ${m - 8} L${x + step * .48} ${m + 6} L${x + step * .52} ${m - 38} L${x + step * .57} ${m + 18} L${x + step * .62} ${m} L${x + step} ${m}`;
+  }
+  $('ecgp').setAttribute('d', d);
+  $('ecgd').setAttribute('cx', ((beats % n) + .52) * step);
+  $('ecgd').setAttribute('cy', alive ? m - 38 : m);
+}
+const ro = new ResizeObserver(drawEcg); ro.observe($('ecg'));
+
+function show(id) { for (const s of ['start', 'spin', 'birth', 'play', 'end']) $(s).classList.toggle('hidden', s !== id); }
+
+function licHtml(l) {
+  const d = N.DEPTS.find((x) => x.id === l.dept);
+  return `<h3><span>간호사 면허 기록</span><span>${esc(l.home)}</span></h3>
+    <div class="nm">${esc(l.name)}</div>
+    <dl><dt>면허 번호</dt><dd>${esc(l.license)}</dd>
+    <dt>성별</dt><dd>${l.female ? '여성' : '남성'}</dd>
+    <dt>첫 근무</dt><dd>${l.year - (l.age - l.startAge)}년 · ${l.startAge}세</dd>
+    <dt>일하는 곳</dt><dd>${esc(l.migrant ? C[l.country].name : l.city + ', ' + C[l.home].name)}</dd>
+    <dt>${l.out ? '지금 하는 일' : '부서'}</dt><dd>${esc(l.out ? N.JOBS[l.out].label : l.manager ? '수간호사' : d ? d.label : '발령 전')}</dd>
+    <dt>거쳐 간 병원</dt><dd>${l.hospitals}곳</dd></dl>`;
+}
+
+function render() {
+  const l = S.life;
+  $('lic').innerHTML = licHtml(l);
+  const s = [['몸', l.body], ['마음', l.mind], ['숙련', l.skill]];
+  $('bars').innerHTML = s.map(([k, v]) => `<div class="bar${v < 30 && k !== '숙련' ? ' low' : ''}">${k} ${Math.round(v)}<i><b style="width:${v}%"></b></i></div>`).join('')
+    + `<div class="small">모은 돈 ${usd(l.money)} · 월급 약 ${usd(N.monthlyPay(l))}</div>`;
+  $('now').textContent = `${l.year}년 · ${l.age}세 · 경력 ${l.age - l.startAge}년차`;
+  const yr = l.age - l.startAge;
+  $('mates').innerHTML = S.mates.map((m) => {
+    const h = m.hist[yr], done = yr >= m.hist.length;
+    const where = h ? C[h.c].name : C[m.country].name;
+    const route = esc(C[m.home].name) + (where !== C[m.home].name ? ' → ' + esc(where) : '');
+    return `<div><b>${esc(m.name)}</b><span>${route} · ${done ? esc(reason(m)) : h && h.out ? esc(N.JOBS[h.out].label) : '병원에서 일하는 중'}</span></div>`;
+  }).join('');
+  $('log').innerHTML = S.log.slice().reverse().map(([y, t]) => t.startsWith('※')
+    ? `<li class="fact">${esc(t.slice(2))}</li>` : `<li><em>${y}</em>${esc(t)}</li>`).join('');
+  ward(l); nation(l); liveMap(l); curve(l); focusUi(l);
+  for (const b of $('speeds').children) b.classList.toggle('on', +b.dataset.s === wait);
+  $('pause').textContent = paused ? '▶ 계속' : '⏸ 멈춤'; $('pause').classList.toggle('paused', paused);
+  $('pause').setAttribute('aria-pressed', paused);
+  $('auto').classList.toggle('on', auto); $('auto').setAttribute('aria-pressed', auto);
+}
+
+const SKIN = ['#8d5a3b', '#c68b5e', '#e0b48c', '#6b4129', '#f1c9a5', '#a86b45'];
+function ward(l) {
+  if (l.out) return outScene(l);
+  const c = C[l.country], n = l.manager ? 0 : N.perShift(l), night = beats % 2 === 1;
+  const dep = l.manager ? '수간호사' : (N.DEPTS.find((d) => d.id === l.dept) || N.DEPTS[0]).label;
+  const shown = Math.min(n, 24), cols = Math.min(8, Math.max(3, Math.ceil(shown / 3))), bw = 400 / cols;
+  let beds = '';
+  for (let i = 0; i < shown; i++) {
+    const x = 200 + (i % cols) * bw, y = 70 + Math.floor(i / cols) * 50, w = bw - 10;
+    beds += `<g><rect x="${x}" y="${y + 14}" width="${w}" height="22" rx="3" fill="#dfe8ea" stroke="#9fb3b8"/>
+      <rect x="${x + 2}" y="${y + 10}" width="${w * .28}" height="12" rx="4" fill="#fff"/>
+      <circle cx="${x + w * .16}" cy="${y + 12}" r="6" fill="${SKIN[(i + l.license.length) % SKIN.length]}"/>
+      <rect x="${x + w * .3}" y="${y + 15}" width="${w * .68}" height="16" rx="3" fill="${['#7fb7c2', '#e6a5a0', '#b8c99a', '#c9b3dd'][i % 4]}"/>
+      <line x1="${x + 4}" y1="${y + 36}" x2="${x + 4}" y2="${y + 44}" stroke="#7d8f94" stroke-width="2"/><line x1="${x + w - 4}" y1="${y + 36}" x2="${x + w - 4}" y2="${y + 44}" stroke="#7d8f94" stroke-width="2"/></g>`;
+  }
+  const more = n > shown ? `<text x="600" y="222" text-anchor="end" font-size="16" font-weight="800" fill="#e5483f">+${n - shown}명 더</text>` : '';
+  const desk = l.manager ? `<rect x="260" y="120" width="220" height="16" fill="#9b7b5b"/><rect x="290" y="80" width="90" height="40" rx="3" fill="#fff" stroke="#9fb3b8"/>
+    <text x="335" y="104" text-anchor="middle" font-size="12" fill="#0f1d22">근무표</text><rect x="400" y="92" width="50" height="28" rx="2" fill="#cfe3e6"/>` : '';
+  const skin = SKIN[l.license.length % SKIN.length];
+  $('ward').innerHTML = `<rect width="640" height="230" fill="${night ? '#14303a' : '#eef6f7'}"/>
+    <rect y="200" width="640" height="30" fill="${night ? '#0d2128' : '#cfe0e3'}"/>
+    <rect x="24" y="22" width="110" height="70" rx="4" fill="${night ? '#0b1a2e' : '#bfe3f2'}" stroke="#9fb3b8" stroke-width="3"/>
+    ${night ? '<circle cx="104" cy="44" r="12" fill="#f4f1d0"/><circle cx="109" cy="40" r="11" fill="#0b1a2e"/>' : '<circle cx="104" cy="46" r="13" fill="#ffd36b"/>'}
+    <line x1="79" y1="22" x2="79" y2="92" stroke="#9fb3b8" stroke-width="3"/>
+    <text x="24" y="122" font-size="13" fill="${night ? '#9bb3b8' : '#566a70'}">${night ? '밤 근무' : '낮 근무'} · ${esc(c.name)}</text>
+    <text x="24" y="146" font-size="22" font-weight="800" fill="${night ? '#fff' : '#0f1d22'}">${l.manager ? '병동 전체' : '환자 ' + n + '명'}</text>
+    <g transform="translate(150 118)">
+      <rect x="-12" y="20" width="24" height="40" rx="6" fill="#0b6e7f"/><rect x="-10" y="58" width="8" height="22" fill="#0b5563"/><rect x="2" y="58" width="8" height="22" fill="#0b5563"/>
+      <circle cy="8" r="12" fill="${skin}"/><path d="M-12 4 a12 12 0 0 1 24 0 z" fill="#2b1d16"/>
+      <rect x="-9" y="-10" width="18" height="7" rx="2" fill="#fff"/><rect x="-1.5" y="-9.5" width="3" height="6" fill="#e5483f"/><rect x="-3" y="-8" width="6" height="3" fill="#e5483f"/>
+      <rect x="10" y="26" width="10" height="14" rx="2" fill="#fff"/></g>
+    ${beds}${desk}${more}`;
+  $('wardCap').textContent = l.manager
+    ? `${c.name}의 수간호사. 이제 환자 대신 근무표와 빈자리를 맡아요.`
+    : `${c.name} ${dep} · 한 근무에 환자 ${n}명${l.country !== 'KR' ? ` · 대한민국 일반 병동이라면 ${C.KR.ratio}명` : ' · 미국 캘리포니아 병동이라면 5명'}`;
+}
+
+function outScene(l) {
+  const j = N.JOBS[l.out], skin = SKIN[l.license.length % SKIN.length];
+  const prop = { school: '<rect x="360" y="70" width="120" height="70" rx="4" fill="#fff" stroke="#9fb3b8"/><text x="420" y="110" text-anchor="middle" font-size="14" fill="#0f1d22">보건실</text>',
+    prof: '<rect x="330" y="50" width="220" height="90" fill="#2f4f3f"/><text x="440" y="100" text-anchor="middle" font-size="14" fill="#e8f0e0">기본간호학 3장</text>',
+    ngo: '<path d="M330 140 L380 90 L430 140 Z" fill="#e6c27a"/><path d="M450 140 L500 90 L550 140 Z" fill="#e6c27a"/><text x="440" y="70" text-anchor="middle" font-size="14" fill="#566a70">마을 보건 사업</text>',
+    home: '<path d="M360 140 V95 L420 60 L480 95 V140 Z" fill="#f3d9b1" stroke="#9b7b5b"/><rect x="408" y="110" width="24" height="30" fill="#9b7b5b"/>' }[l.out]
+    || '<rect x="330" y="80" width="110" height="60" rx="3" fill="#cfe3e6" stroke="#9fb3b8"/><rect x="460" y="70" width="80" height="70" rx="3" fill="#fff" stroke="#9fb3b8"/><line x1="472" y1="90" x2="528" y2="90" stroke="#9fb3b8"/><line x1="472" y1="104" x2="528" y2="104" stroke="#9fb3b8"/><line x1="472" y1="118" x2="510" y2="118" stroke="#9fb3b8"/>';
+  $('ward').innerHTML = `<rect width="640" height="230" fill="#f6f1e7"/><rect y="200" width="640" height="30" fill="#e3d8c4"/>
+    <text x="24" y="40" font-size="13" fill="#566a70">병원 밖 · ${esc(C[l.country].name)}</text>
+    <text x="24" y="66" font-size="22" font-weight="800" fill="#0f1d22">${esc(j.label)}</text>
+    <rect x="300" y="140" width="280" height="14" fill="#9b7b5b"/>${prop}
+    <g transform="translate(200 118)"><rect x="-12" y="20" width="24" height="40" rx="6" fill="#7d6a9a"/><rect x="-10" y="58" width="8" height="22" fill="#4b4060"/><rect x="2" y="58" width="8" height="22" fill="#4b4060"/>
+      <circle cy="8" r="12" fill="${skin}"/><path d="M-12 4 a12 12 0 0 1 24 0 z" fill="#2b1d16"/></g>`;
+  $('wardCap').textContent = `${j.label}. 면허는 그대로예요. 병상의 감은 해마다 조금씩 무뎌지고, 병원으로 돌아갈 기회가 올 수도 있어요.`;
+}
+
+function nation(l) {
+  const c = C[l.country], h = C[l.home];
+  const dest = h.dest.map((k) => C[k].name).join(', ');
+  $('nation').innerHTML = `<h2>${esc(c.name)}의 간호사</h2>${l.migrant ? `<p class="small">${esc(h.name)}에서 건너온 이주 간호사예요.</p>` : ''}
+    <dl class="kv"><dt>세계 간호사 중 이 나라 몫</dt><dd>${(c.w / TOTAL_W * 100).toFixed(1)}%</dd>
+    <dt>인구 1천 명당 간호·조산 인력</dt><dd>${c.dens}</dd>
+    <dt>월급(세전, 경력 중간쯤)</dt><dd>${usd(c.pay)}</dd>
+    <dt>일반 병동 한 근무의 환자</dt><dd>${c.ratio}명</dd>
+    <dt>흔한 퇴직 나이</dt><dd>${c.retire}세</dd>
+    ${!l.migrant && dest ? `<dt>많이 떠나는 곳</dt><dd>${esc(dest)}</dd>` : ''}</dl>`;
+}
+
+const mindColor = (m) => `hsl(${Math.round(m * 1.85)} 65% 42%)`;
+function liveMap(l) {
+  const total = Math.max(l.hist.length + 1, C[l.country].retire - l.startAge);
+  let out = '';
+  for (let i = 0; i < total; i++) {
+    const hh = l.hist[i];
+    out += hh ? `<i title="${hh.y}년 · ${hh.out ? esc(N.JOBS[hh.out].label) : '병원'} · 마음 ${hh.mind}" style="background:${mindColor(hh.mind)}" class="${i > 0 && hh.c !== l.hist[i - 1].c ? 'mv ' : ''}${hh.out ? 'out' : ''}"></i>`
+      : `<i class="${i === l.hist.length ? 'now ' : ''}todo"></i>`;
+  }
+  $('liveMap').innerHTML = out;
+}
+
+function curve(l) {
+  if (!S.curve) S.curve = { home: N.retention(l.home, 200), all: N.retention(undefined, 200) };
+  const X = (k) => 28 + k * (284 / 45), Y = (v) => 12 + (1 - v) * 110;
+  const line = (arr) => arr.map((v, k) => `${X(k).toFixed(1)},${Y(v).toFixed(1)}`).join(' ');
+  const yr = l.age - l.startAge, v = S.curve.home[Math.min(yr, 45)];
+  $('curve').innerHTML = [0, .5, 1].map((t) => `<line x1="28" x2="312" y1="${Y(t)}" y2="${Y(t)}" stroke="var(--line)"/><text x="22" y="${Y(t) + 4}" text-anchor="end" font-size="10" fill="var(--mute)">${t * 100}%</text>`).join('')
+    + [0, 10, 20, 30, 40].map((k) => `<text x="${X(k)}" y="140" text-anchor="middle" font-size="10" fill="var(--mute)">${k}년</text>`).join('')
+    + `<polyline points="${line(S.curve.all)}" fill="none" stroke="var(--mute)" stroke-width="1.5" stroke-dasharray="4 3"/>
+      <polyline points="${line(S.curve.home)}" fill="none" stroke="var(--scrub)" stroke-width="2.5"/>
+      <circle cx="${X(Math.min(yr, 45))}" cy="${Y(v)}" r="5" fill="#e5483f"/>
+      <text x="${Math.min(X(Math.min(yr, 45)) + 8, 250)}" y="${Y(v) - 8}" font-size="11" font-weight="700" fill="var(--ink)">${Math.round(v * 100)}%</text>`;
+  $('curveName').textContent = C[l.home].name + '에서 시작';
+}
+
+function focusUi(l) {
+  const cur = l.focus || 'bed';
+  $('focus').innerHTML = N.FOCUS.map((f) => `<button data-f="${f.id}" aria-pressed="${f.id === cur}">${esc(f.label)}</button>`).join('');
+  $('focusHint').textContent = N.FOCUS.find((f) => f.id === cur).hint + ' 바꾸면 다음 해부터 반영돼요.';
+}
+$('focus').addEventListener('click', (e) => {
+  const b = e.target.closest('button[data-f]'); if (!b || !S) return;
+  S.life.focus = b.dataset.f; focusUi(S.life); save();
+});
+
+function addLog(lines, yr) { for (const t of lines) S.log.push([yr, t]); }
+
+function ask(d) {
+  S.pending = d; save(); clearTimeout(timer); skipping = false;
+  if (auto) return setTimeout(() => decide(Math.floor(Math.random() * d.options.length)), 300);
+  $('dec').classList.remove('hidden');
+  const l = S.life;
+  $('dec').innerHTML = `<span class="tag">결정의 순간 · ${l.year}년 · ${l.age}세</span><h2>${esc(d.q)}</h2>${d.ev ? `<div class="ev">${esc(d.ev)}</div>` : ''}
+    <div class="opts">${d.options.map((o, i) => `<button data-i="${i}"><kbd>${i + 1}</kbd>${esc(o.label)}</button>`).join('')}</div>
+    <p class="hint">고르기 전까지 시간이 멈춰 있어요. 숫자 키로도 고를 수 있어요. 어떤 선택도 결과를 정하지 않고 확률만 옮겨요.</p>
+    <button class="peekBtn" id="peekBtn">고르기 전에 화면 둘러보기 (Esc)</button>`;
+  document.body.classList.remove('peeking');
+  document.body.classList.add('deciding'); document.title = '● 결정이 필요해요 — 3천만분의 1';
+  $('dec').querySelector('button').focus({ preventScroll: true });
+  $('dec').scrollIntoView({ block: 'center', behavior: still ? 'auto' : 'smooth' });
+  if (navigator.vibrate && navigator.userActivation && navigator.userActivation.hasBeenActive) navigator.vibrate(40);
+}
+
+function decide(i) {
+  const d = S.pending; if (!d) return;
+  S.pending = null; $('dec').classList.add('hidden');
+  document.body.classList.remove('deciding', 'peeking'); document.title = '3천만분의 1';
+  const r = N.choose(S.life, d, i);
+  addLog(r.lines, S.life.year);
+  render(); save();
+  if (S.life.over) finish(); else if (r.decision) ask(r.decision); else tick();
+}
+
+function peek(on) {
+  if (!S || !S.pending) return;
+  document.body.classList.toggle('peeking', on); document.body.classList.toggle('deciding', !on);
+  if (on) $('peek').focus({ preventScroll: true });
+  else { $('dec').scrollIntoView({ block: 'center', behavior: still ? 'auto' : 'smooth' }); $('dec').querySelector('button[data-i]').focus({ preventScroll: true }); }
+}
+$('peek').addEventListener('click', () => peek(false));
+$('veil').addEventListener('click', () => peek(true));
+$('dec').addEventListener('click', (e) => { if (e.target.id === 'peekBtn') peek(true); });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && document.body.classList.contains('deciding')) peek(true); });
+$('dec').addEventListener('click', (e) => { const b = e.target.closest('button[data-i]'); if (b) decide(+b.dataset.i); });
+document.addEventListener('keydown', (e) => {
+  if (!S || !S.pending || auto || $('dec').classList.contains('hidden')) return;
+  const i = +e.key - 1; if (i >= 0 && i < S.pending.options.length) decide(i);
+});
+
+function tick() {
+  clearTimeout(timer);
+  if (paused || !S || S.pending || S.life.over) return;
+  timer = setTimeout(() => {
+    const yr = S.life.year, r = N.stepYear(S.life);
+    beats++; drawEcg(); addLog(r.lines.length ? r.lines : [S.life.out ? '평소처럼 지냈어요.' : '평소처럼 근무했어요.'], yr); render(); save();
+    if (S.life.over) return finish();
+    if (r.decision) return ask(r.decision);
+    tick();
+  }, skipping ? 60 : wait);
+}
+
+function story(l) {
+  const s = N.summary(l), first = N.DEPTS.find((d) => d.id === l.flags.firstDept);
+  const parts = [`${l.city}에서 ${l.startAge}세에 ${first ? first.label : '병동'} 간호사로 일을 시작했어요.`];
+  if (l.path.length > 1) parts.push(`${s.path.slice(1).join(', ')}(으)로 건너가 이주 간호사로 일했어요.`);
+  if (l.flags.degree) parts.push('일하면서 대학원을 마쳤어요.');
+  if (l.married) parts.push(l.kids ? `아이 ${l.kids}명을 키우며 교대 근무를 했어요.` : '결혼해 근무표를 맞추며 살았어요.');
+  if (s.hospitals > 1) parts.push(`병원을 ${s.hospitals}곳 거쳤어요.`);
+  if (l.manager) parts.push('수간호사로 병동을 맡았어요.');
+  if (s.jobs.length) parts.push(`병원 밖에서 ${s.years - s.clinical}년을 보냈어요(${[...new Set(s.jobs)].join(', ')}).`);
+  if (s.jobs.length && !l.out) parts.push('그리고 다시 병원으로 돌아왔어요.');
+  parts.push(`${l.age}세에 ${l.out && s.reason === 'retired' ? `일을 마쳤어요. 마지막 일은 '${s.out}'이었어요` : { retired: '정년을 맞았어요', left: '간호를 떠났어요', quit: '간호를 그만뒀어요', health: '몸 때문에 일을 떠났어요' }[s.reason]}.`);
+  return parts.join(' ');
+}
+
+// 전성기: 병원에 있던 해 가운데 마음과 숙련이 가장 높았던 해
+function prime(l) {
+  const pool = l.hist.map((x, i) => ({ ...x, i })).filter((x) => !x.out);
+  const list = pool.length ? pool : l.hist.map((x, i) => ({ ...x, i }));
+  return list.reduce((b, x) => (x.mind * 0.6 + (x.s ?? 50) * 0.4 > b.mind * 0.6 + (b.s ?? 50) * 0.4 ? x : b), list[0]);
+}
+const SCRUB = { ward: '#3b7dd8', icu: '#0b6e7f', er: '#c0392b', or: '#2e8b57', comm: '#7d5ba6', mgr: '#22313f' };
+let cardAlt = '';
+function drawCard(l, s) {
+  const W = 1080, H = 1350, cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+  const g = cv.getContext('2d'), F = (w, px) => `${w} ${px}px "Gothic A1", "Malgun Gothic", "Apple SD Gothic Neo", sans-serif`;
+  const p = prime(l), age = l.startAge + p.i, c = C[p.c], mood = p.mind;
+  const role = p.out ? N.JOBS[p.out].label : p.d === 'mgr' ? '수간호사' : ((N.DEPTS.find((d) => d.id === p.d) || N.DEPTS[0]).label + ' 간호사');
+  const skin = SKIN[l.license.length % SKIN.length], night = p.i % 2 === 1;
+  // 바탕
+  g.fillStyle = '#0b2a33'; g.fillRect(0, 0, W, H);
+  const bg = g.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, '#0b6e7f'); bg.addColorStop(1, '#06303a');
+  g.fillStyle = bg; g.beginPath(); g.roundRect(30, 30, W - 60, H - 60, 44); g.fill();
+  g.fillStyle = 'rgba(255,255,255,.9)'; g.font = F(800, 34); g.fillText('3천만분의 1 · 간호사 면허 카드', 80, 104);
+  g.font = F(600, 26); g.textAlign = 'right'; g.fillStyle = 'rgba(255,255,255,.7)'; g.fillText(l.license, W - 80, 104); g.textAlign = 'left';
+  // 그림 칸
+  const px = 80, py = 140, pw = W - 160, ph = 620;
+  g.save(); g.beginPath(); g.roundRect(px, py, pw, ph, 32); g.clip();
+  const sky = g.createLinearGradient(0, py, 0, py + ph);
+  if (p.out) { sky.addColorStop(0, '#f6e7c8'); sky.addColorStop(1, '#e8cfa0'); } else if (night) { sky.addColorStop(0, '#16324a'); sky.addColorStop(1, '#2b5876'); } else { sky.addColorStop(0, '#cfeef5'); sky.addColorStop(1, '#9fd3df'); }
+  g.fillStyle = sky; g.fillRect(px, py, pw, ph);
+  // 창문과 해/달
+  g.fillStyle = night && !p.out ? '#0b1a2e' : '#e8f7fb'; g.strokeStyle = 'rgba(255,255,255,.8)'; g.lineWidth = 8;
+  g.beginPath(); g.roundRect(px + 60, py + 60, 230, 180, 10); g.fill(); g.stroke();
+  g.beginPath(); g.moveTo(px + 175, py + 60); g.lineTo(px + 175, py + 240); g.stroke();
+  g.fillStyle = night && !p.out ? '#f4f1d0' : '#ffd36b'; g.beginPath(); g.arc(px + 240, py + 110, 28, 0, 7); g.fill();
+  if (!p.out) { // 모니터와 심전도
+    g.fillStyle = '#1d2b30'; g.beginPath(); g.roundRect(px + pw - 270, py + 70, 200, 140, 14); g.fill();
+    g.strokeStyle = '#6cf08a'; g.lineWidth = 5; g.beginPath();
+    const mx = px + pw - 255, my = py + 150; g.moveTo(mx, my); g.lineTo(mx + 50, my); g.lineTo(mx + 65, my - 50); g.lineTo(mx + 80, my + 25); g.lineTo(mx + 95, my); g.lineTo(mx + 170, my); g.stroke();
+    g.strokeStyle = '#9fb3b8'; g.lineWidth = 6; g.beginPath(); g.moveTo(px + 120, py + ph); g.lineTo(px + 120, py + 300); g.stroke();
+    g.fillStyle = 'rgba(220,240,255,.85)'; g.beginPath(); g.roundRect(px + 90, py + 290, 60, 90, 16); g.fill();
+  }
+  // 사람
+  const cx = W / 2, hy = py + 330, coat = p.out ? '#8e6fb5' : SCRUB[p.d] || SCRUB.ward;
+  const hair = age >= 52 ? '#bdbdbd' : age >= 45 ? '#5a4a42' : '#2b1d16';
+  if (l.female) { g.fillStyle = hair; g.beginPath(); g.ellipse(cx, hy + 40, 150, 190, 0, 0, 7); g.fill(); }
+  g.fillStyle = coat; g.beginPath(); g.roundRect(cx - 230, hy + 170, 460, 320, [140, 140, 0, 0]); g.fill();
+  g.fillStyle = skin; g.fillRect(cx - 40, hy + 100, 80, 90);
+  g.fillStyle = 'rgba(0,0,0,.18)'; g.beginPath(); g.moveTo(cx - 60, hy + 172); g.lineTo(cx, hy + 250); g.lineTo(cx + 60, hy + 172); g.fill();
+  g.fillStyle = skin; g.beginPath(); g.moveTo(cx - 44, hy + 172); g.lineTo(cx, hy + 232); g.lineTo(cx + 44, hy + 172); g.fill();
+  g.fillStyle = skin; g.beginPath(); g.ellipse(cx, hy, 118, 135, 0, 0, 7); g.fill();
+  g.fillStyle = hair; g.beginPath(); g.ellipse(cx, hy - 70, 124, 78, 0, Math.PI, 0); g.fill();
+  g.beginPath(); g.ellipse(cx - 30, hy - 78, 100, 52, -0.25, 0, 7); g.fill();
+  if (p.d === 'or' && !p.out) { g.fillStyle = '#2e8b57'; g.beginPath(); g.ellipse(cx, hy - 90, 128, 70, 0, Math.PI, 0); g.fill(); }
+  g.fillStyle = '#1b1b1b'; g.beginPath(); g.ellipse(cx - 44, hy + 5, 11, 15, 0, 0, 7); g.ellipse(cx + 44, hy + 5, 11, 15, 0, 0, 7); g.fill();
+  g.fillStyle = 'rgba(229,72,63,.25)'; g.beginPath(); g.ellipse(cx - 72, hy + 48, 22, 13, 0, 0, 7); g.ellipse(cx + 72, hy + 48, 22, 13, 0, 0, 7); g.fill();
+  g.strokeStyle = '#6b2b22'; g.lineWidth = 7; g.lineCap = 'round'; g.beginPath();
+  const curve = mood >= 65 ? 26 : mood >= 45 ? 12 : 2; g.moveTo(cx - 34, hy + 62); g.quadraticCurveTo(cx, hy + 62 + curve, cx + 34, hy + 62); g.stroke();
+  if (!p.out) { // 청진기
+    g.strokeStyle = '#d7dde0'; g.lineWidth = 10; g.beginPath(); g.moveTo(cx - 70, hy + 180); g.quadraticCurveTo(cx - 90, hy + 330, cx - 10, hy + 350); g.moveTo(cx + 70, hy + 180); g.quadraticCurveTo(cx + 90, hy + 300, cx + 40, hy + 330); g.stroke();
+    g.fillStyle = '#d7dde0'; g.beginPath(); g.arc(cx + 34, hy + 340, 20, 0, 7); g.fill();
+  } else { g.strokeStyle = '#f2a33a'; g.lineWidth = 8; g.beginPath(); g.moveTo(cx - 60, hy + 180); g.lineTo(cx, hy + 330); g.lineTo(cx + 60, hy + 180); g.stroke(); }
+  g.fillStyle = '#fff'; g.beginPath(); g.roundRect(cx + 95, hy + 205, 110, 56, 10); g.fill();
+  g.fillStyle = '#0f1d22'; g.font = F(800, 22); g.textAlign = 'center'; g.fillText(l.name.split(' ')[0].slice(0, 6), cx + 150, hy + 242); g.textAlign = 'left';
+  g.restore();
+  // 전성기 띠
+  g.fillStyle = '#f2a33a'; g.beginPath(); g.roundRect(px + 30, py + ph - 70, 420, 54, 27); g.fill();
+  g.fillStyle = '#2a1600'; g.font = F(800, 28); g.fillText(`★ 전성기 · ${p.y}년 · ${age}세`, px + 56, py + ph - 33);
+  // 글
+  let y = py + ph + 90;
+  g.fillStyle = '#fff'; g.font = F(800, 72); g.fillText(l.name, 80, y);
+  y += 56; g.font = F(600, 34); g.fillStyle = 'rgba(255,255,255,.85)'; g.fillText(`${c.name} ${p.c === l.home ? l.city : ''} · ${role}`.replace('  ', ' '), 80, y);
+  y += 40; const stats = [[s.clinical + '년', '병원에서'], [s.shifts.toLocaleString(), '번의 근무'], [(s.perShift * s.shifts).toLocaleString(), '돌본 사람(연인원)'], [s.hospitals + '곳', '거쳐 간 병원']];
+  stats.forEach(([v, k], i) => {
+    const x = 80 + i * 232; g.fillStyle = 'rgba(255,255,255,.1)'; g.beginPath(); g.roundRect(x, y, 214, 130, 18); g.fill();
+    g.fillStyle = '#fff'; g.font = F(800, v.length > 7 ? 34 : 42); g.fillText(v, x + 20, y + 62);
+    g.fillStyle = 'rgba(255,255,255,.7)'; g.font = F(600, 22); g.fillText(k, x + 20, y + 102);
+  });
+  y += 180; g.fillStyle = 'rgba(255,255,255,.85)'; g.font = F(600, 28);
+  const line = (s.path.length > 1 ? s.path.join(' → ') + ' · ' : '') + reason(l);
+  g.fillText(line.length > 40 ? line.slice(0, 39) + '…' : line, 80, y);
+  const warm = S.log.filter(([, t]) => /손편지|이름을 기억|덕분|마지막 숨|손을 잡고|제자가/.test(t));
+  if (warm.length) {
+    const [wy, wt] = warm[Math.floor(warm.length / 2)];
+    g.fillStyle = 'rgba(255,255,255,.12)'; g.beginPath(); g.roundRect(80, y + 22, W - 160, 88, 18); g.fill();
+    g.fillStyle = '#ffe2b0'; g.font = F(700, 27); g.fillText(`“${wt.length > 34 ? wt.slice(0, 33) + '…' : wt}”`, 108, y + 62);
+    g.fillStyle = 'rgba(255,255,255,.6)'; g.font = F(600, 22); g.fillText(`— ${wy}년의 기록`, 108, y + 94);
+  }
+  g.fillStyle = 'rgba(255,255,255,.55)'; g.font = F(600, 24);
+  g.fillText(`지구의 간호사 약 2,980만 명 중 한 명 · ${C[l.home].name}에서 태어날 확률 ${(C[l.home].w / TOTAL_W * 100).toFixed(1)}%`, 80, H - 54);
+  cardAlt = `${l.name}, ${c.name} ${role}. 전성기 ${p.y}년 ${age}세. 병원 ${s.clinical}년, ${s.shifts.toLocaleString()}번 근무.`;
+  return cv;
+}
+
+function finish() {
+  clearTimeout(timer); drawEcg();
+  const l = S.life, s = N.summary(l);
+  const cells = l.hist.map((h, i) => {
+    const moved = i > 0 && h.c !== l.hist[i - 1].c;
+    return `<i class="${moved ? 'mv ' : ''}${h.out ? 'out' : ''}" title="${h.y}년 · ${h.out ? esc(N.JOBS[h.out].label) : '병원'} · 마음 ${h.mind}" style="background:hsl(${Math.round(h.mind * 1.85)} 65% 42%)"></i>`;
+  }).join('');
+  const share = `3천만분의 1 — ${C[l.home].name}의 간호사 ${l.name}. 병원에서 ${s.clinical}년 동안 ${s.shifts.toLocaleString()}번 근무했고, 한 근무에 평균 ${s.perShift}명을 맡았어요. ${reason(l)}.`;
+  $('end').innerHTML = `<div class="card">
+    <p class="small">${esc(l.name)} · ${esc(s.path.join(' → '))}</p>
+    <p class="big">${s.clinical}년의 간호사${s.years > s.clinical ? `, ${s.years - s.clinical}년의 다른 일` : ''}</p>
+    <p>${esc(story(l))}</p>
+    <div class="facts">
+      <div><b>${s.shifts.toLocaleString()}</b><span>번의 근무</span></div>
+      <div><b>${s.perShift || '-'}</b><span>한 근무에 맡은 환자(평균)</span></div>
+      <div><b>${(s.perShift * s.shifts).toLocaleString()}</b><span>돌본 사람(연인원, 대략)</span></div>
+      <div><b>${usd(s.money)}</b><span>모은 돈</span></div>
+    </div></div>
+    <div class="card shareCard"><h2>전성기 면허 카드</h2><p class="small">이 삶에서 마음과 숙련이 가장 빛났던 해의 모습으로 카드 한 장을 만들었어요.</p>
+      <img id="cardImg" alt="">
+      <div class="tools"><button id="saveCard">카드 저장</button><button class="ghost" id="shareCard">공유하기</button><span class="small" id="shared" aria-live="polite"></span></div></div>
+    <div class="card"><h2>경력 지도</h2><p class="small">한 칸이 1년이에요. 푸른빛일수록 마음이 버텼고, 붉을수록 힘든 해였어요. 테두리는 나라를 옮긴 해, 동그란 칸은 병원 밖에서 보낸 해예요.</p><div class="map">${cells}</div></div>
+    <div class="card"><h2>동기들은 이렇게 살았어요</h2><div class="mates">${S.mates.map((m) => {
+      const ms = N.summary(m);
+      return `<div><b>${esc(m.name)}</b><span>${esc(ms.path.join(' → '))} · 병원 ${ms.clinical}년${ms.years > ms.clinical ? ' · 병원 밖 ' + (ms.years - ms.clinical) + '년' : ''}, 한 근무에 ${ms.perShift}명 · ${esc(reason(m))}</span></div>`;
+    }).join('')}</div>
+    <p class="small">어느 삶도 다른 삶보다 낫거나 못하지 않아요. 태어난 나라가 근무의 무게를 정했을 뿐이에요.</p></div>
+    <div class="card"><p>당신은 같은 시간 지구에서 일한 간호사 약 ${N.TOTAL_NURSES.toLocaleString()}명 중 한 명이었어요. 대부분의 이름은 기록에 남지 않지만, 그 근무들이 없었다면 많은 밤이 더 길었을 거예요.</p>
+    <div class="tools"><button id="again">다시 태어나기</button><button class="ghost" id="fresh">안 가 본 나라에서 다시 태어나기</button><button class="ghost" id="copy">기록 복사</button><span class="small" id="copied" aria-live="polite"></span></div>
+    <p class="small" id="playedNote"></p></div>
+    <div class="card refresh"><h2>🌿 다음 삶 전에, 잠깐 환기</h2>
+      <p>한 사람의 수십 년을 막 지나왔어요. 창문을 열거나 방 안 공기를 한 번 바꾸고 새 마음으로 다음 삶을 시작해 보세요.</p>
+      <p><a href="https://link.coupang.com/a/jql3nmPDNc" target="_blank" rel="noopener sponsored nofollow">기분 전환용 룸스프레이 구경하기 ↗</a></p>
+      <p class="ad">광고 · 이 링크는 쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다. 누르지 않아도 다시 태어날 수 있어요.</p></div>`;
+  const cv = drawCard(l, s), file = `3천만분의1-${l.name.replace(/\s+/g, '')}.png`;
+  $('cardImg').src = cv.toDataURL('image/png');
+  $('cardImg').alt = cardAlt;
+  $('saveCard').addEventListener('click', () => cv.toBlob(async (b) => {
+    const dl = window.claude && window.claude.use ? await window.claude.use('downloads') : null;
+    if (!dl) { // Claude 밖에서 열었을 때(로컬 파일 등)
+      const a = document.createElement('a'); a.href = $('cardImg').src; a.download = file; a.click(); $('shared').textContent = '저장했어요.'; return;
+    }
+    try { await dl.save({ filename: file, data: b }); $('shared').textContent = '저장했어요.'; }
+    catch (err) { $('shared').textContent = err && err.code === 'declined' ? '' : '여기서는 저장할 수 없어요. 카드 그림을 길게 누르거나 오른쪽 클릭해 저장해 주세요.'; }
+  }, 'image/png'));
+  $('shareCard').addEventListener('click', () => cv.toBlob(async (b) => {
+    const f = new File([b], file, { type: 'image/png' });
+    try {
+      if (navigator.canShare && navigator.canShare({ files: [f] })) await navigator.share({ files: [f], text: share });
+      else { await navigator.clipboard.write([new ClipboardItem({ 'image/png': b })]); $('shared').textContent = '카드 이미지를 복사했어요. 붙여 넣어 공유하세요.'; }
+    } catch (err) { if (err.name !== 'AbortError') $('shared').textContent = '이 브라우저에서는 바로 공유가 안 돼요. 카드 저장을 눌러 주세요.'; }
+  }));
+  show('end');
+  $('again').addEventListener('click', () => begin());
+  const played = store.get('nrs-played') || [];
+  const left = Object.keys(C).filter((k) => !played.includes(k));
+  $('playedNote').textContent = left.length
+    ? `지금까지 살아 본 나라: ${played.map((k) => C[k].name).join(', ')} · 아직 ${left.length}개 나라가 남았어요.`
+    : '20개 나라를 모두 살아 봤어요! 다음에는 다시 모든 나라에서 뽑아요.';
+  $('fresh').addEventListener('click', () => begin(left.length ? played : []));
+  $('copy').addEventListener('click', () => navigator.clipboard.writeText(share + ' 1in3000만').then(() => { $('copied').textContent = '복사했어요.'; }, () => { $('copied').textContent = share; }));
+  store.set('nrs-save', null);
+}
+
+function birthCard(l) {
+  const c = C[l.home], k = C.KR;
+  const row = (t, a, b) => `<tr><td>${t}</td><td>${a}</td><td><b>${b}</b></td></tr>`;
+  const cmp = l.home === 'KR' ? '' : `<table><thead><tr><th>같은 간호사라면</th><th>대한민국</th><th>${esc(c.name)}</th></tr></thead><tbody>
+    ${row('간호사 월급(세전, 경력 중간쯤)', usd(k.pay), usd(c.pay))}
+    ${row('한 근무에 맡는 환자', k.ratio + '명', c.ratio + '명')}
+    ${row('인구 1천 명당 간호·조산 인력', k.dens, c.dens)}
+    ${row('흔한 퇴직 나이', k.retire + '세', c.retire + '세')}</tbody></table>`;
+  $('birth').innerHTML = `<div class="card">
+    <p class="small">면허 번호 ${esc(l.license)}</p>
+    <p class="big">${esc(l.name)}, ${esc(c.name)} ${esc(l.city)}의 간호사</p>
+    <p>${esc(c.intro)}</p>
+    <div class="facts">
+      <div><b>${(c.w / TOTAL_W * 100).toFixed(1)}%</b><span>이 나라에서 면허를 받을 확률</span></div>
+      <div><b>${(c.w * 1000).toLocaleString()}</b><span>이 나라의 간호·조산 인력</span></div>
+      <div><b>1 : ${c.ratio}</b><span>일반 병동 한 근무의 환자(흔한 값)</span></div>
+    </div></div>
+    ${cmp ? `<div class="card">${cmp}<p class="small">비교는 당신이 실제로 일하는 곳이 한국이라고 보고 만들었어요.</p></div>` : ''}
+    <div class="card"><h2>같은 해 다른 나라에서 면허를 받은 사람들</h2><div class="mates">${S.mates.map((m) => `<div><b>${esc(m.name)}</b><span>${esc(C[m.home].name)} · ${esc(m.city)}</span></div>`).join('')}</div>
+    <p class="small">이들의 경력도 같은 통계를 따라 흘러가요. 당신 곁에 함께 보여 드릴게요.</p>
+    <div class="tools"><button id="live">첫 근무 시작하기</button></div></div>`;
+  show('birth');
+  $('live').addEventListener('click', () => { show('play'); render(); drawEcg(); ask(N.startDecision()); });
+}
+
+function begin(skip) {
+  clearTimeout(timer); paused = false; skipping = false; wait = 1200; auto = false;
+  const life = N.newLife(undefined, N.pickCountry(Math.random, Array.isArray(skip) ? skip : []));
+  const played = store.get('nrs-played') || [];
+  store.set('nrs-played', played.includes(life.home) ? (played.length >= 20 ? [life.home] : played) : [...played, life.home].slice(-20));
+  const mates = [], used = new Set([life.name]);
+  while (mates.length < 4) { const m = N.autoLife(); if (!used.has(m.name)) { used.add(m.name); mates.push(m); } }
+  S = { life, log: [], pending: null, mates, curve: null };
+  const keys = Object.keys(C);
+  show('spin');
+  let n = still ? 0 : 14;
+  const roll = () => {
+    const k = n > 0 ? keys[Math.floor(Math.random() * keys.length)] : life.home;
+    $('spinName').textContent = C[k].name;
+    if (n-- > 0) return setTimeout(roll, 70 + (14 - n) * 12);
+    $('spinP').textContent = `확률 ${(C[k].w / TOTAL_W * 100).toFixed(1)}%`;
+    save(); setTimeout(() => birthCard(life), still ? 300 : 1100);
+  };
+  roll();
+}
+
+$('speeds').addEventListener('click', (e) => {
+  const b = e.target.closest('button[data-s]'); if (!b) return;
+  wait = +b.dataset.s; if (S) S.wait = wait; save(); render(); tick();
+});
+$('pause').addEventListener('click', () => { paused = !paused; render(); tick(); });
+$('skip').addEventListener('click', () => { skipping = true; paused = false; render(); tick(); });
+$('auto').addEventListener('click', () => { auto = !auto; render(); if (auto && S.pending) ask(S.pending); });
+$('go').addEventListener('click', begin);
+$('resume').addEventListener('click', () => {
+  show('play'); render(); drawEcg();
+  if (S.pending) ask(S.pending); else tick();
+});
+
+const saved = store.get('nrs-save');
+if (saved && saved.life && !saved.life.over) { S = saved; wait = saved.wait || 1200; S.life = { hospitals: 1, out: null, jobs: [], backAsks: 0, ...S.life }; /* 이전 버전 저장본 */ $('resume').classList.remove('hidden'); $('resume').textContent = `${saved.life.name}(으)로 이어서 살기`; }
+}
+</script>
+</body>
+</html>
